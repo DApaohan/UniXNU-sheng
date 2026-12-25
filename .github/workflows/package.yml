@@ -124,6 +124,20 @@ jobs:
         with:
           path: device
           submodules: recursive
+      - name: Patch ShengUfs for dual-boot unixnu partition
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          for rel, old, new in [
+              ("device/drivers/ShengUfs/RootLayout.h", 'static const char wanted[] = "userdata";', 'static const char wanted[] = "unixnu";'),
+              ("device/package/SourceStorage.cpp", 'native_ufs_part_find("userdata"', 'native_ufs_part_find("unixnu"'),
+          ]:
+              p = Path(rel)
+              t = p.read_text()
+              assert t.count(old) == 1, f"expected 1 match in {rel}, got {t.count(old)}"
+              p.write_text(t.replace(old, new, 1))
+              print("Patched:", rel)
+          PY
       - uses: actions/checkout@v4
         with:
           repository: UniXNU/UniXNU
